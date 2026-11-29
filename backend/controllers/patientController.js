@@ -20,16 +20,35 @@ const addPatient = async (req, res) => {
 };
 
 // Get all patients
+
 const getPatients = async (req, res) => {
   try {
-    const patients = await Patient.find().sort({ createdAt: -1 });
+    const pageNumber = Math.max(1, Number(req.query.page) || 1);
+    const pageSize = Math.min(
+      50,
+      Math.max(1, Number(req.query.limit) || 5)
+    );
+
+    const skip = (pageNumber - 1) * pageSize;
+
+    const [patients, total] = await Promise.all([
+      Patient.find()
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageSize),
+
+      Patient.countDocuments()
+    ]);
 
     res.status(200).json({
       success: true,
       count: patients.length,
+      total,
+      page: pageNumber,
+      limit: pageSize,
+      totalPages: Math.ceil(total / pageSize),
       data: patients
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -37,6 +56,7 @@ const getPatients = async (req, res) => {
     });
   }
 };
+
 
 // Get patient by ID
 const getPatientById = async (req, res) => {
@@ -63,30 +83,13 @@ const getPatientById = async (req, res) => {
   }
 };
 
-const searchPatients = async (req, res) => {
-  const {
-  keyword,
-  condition,
-  conditions,
-  visitDate,
-  page = 1,
-  limit = 5
-} = req.query;
-// Search multiple medical conditions
-if (conditions) {
-  const conditionList = conditions
-    .split(",")
-    .map(item => item.trim())
-    .filter(Boolean);
 
-  query["medicalHistory.condition"] = {
-    $in: conditionList
-  };
-}
+const searchPatients = async (req, res) => {
   try {
     const {
       keyword,
       condition,
+      conditions,
       visitDate,
       page = 1,
       limit = 5
@@ -94,20 +97,46 @@ if (conditions) {
 
     const query = {};
 
-    // Search by patient ID or name
+    // Search by name, patient ID, condition or diagnosis
     if (keyword) {
       query.$or = [
         { patientId: { $regex: keyword, $options: "i" } },
-        { name: { $regex: keyword, $options: "i" } }
+        { name: { $regex: keyword, $options: "i" } },
+        {
+          "medicalHistory.condition": {
+            $regex: keyword,
+            $options: "i"
+          }
+        },
+        {
+          "visits.diagnosis": {
+            $regex: keyword,
+            $options: "i"
+          }
+        }
       ];
     }
 
-    // Search by medical condition
+    // Search by a single medical condition
     if (condition) {
       query["medicalHistory.condition"] = {
         $regex: condition,
         $options: "i"
       };
+    }
+
+    // Search by multiple medical conditions
+    if (conditions) {
+      const conditionList = conditions
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+      if (conditionList.length > 0) {
+        query["medicalHistory.condition"] = {
+          $in: conditionList
+        };
+      }
     }
 
     // Search by visit date
@@ -132,22 +161,25 @@ if (conditions) {
 
     const pageNumber = Math.max(1, Number(page) || 1);
     const pageSize = Math.min(50, Math.max(1, Number(limit) || 5));
+    const skip = (pageNumber - 1) * pageSize;
 
-    const patients = await Patient.find(query)
-      .sort({ createdAt: -1 })
-      .skip((pageNumber - 1) * pageSize)
-      .limit(pageSize);
+    const [patients, total] = await Promise.all([
+      Patient.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageSize),
 
-    const total = await Patient.countDocuments(query);
+      Patient.countDocuments(query)
+    ]);
 
     res.status(200).json({
       success: true,
       total,
       page: pageNumber,
+      limit: pageSize,
       totalPages: Math.ceil(total / pageSize),
       data: patients
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -155,6 +187,7 @@ if (conditions) {
     });
   }
 };
+
 
 // Update patient
 const updatePatient = async (req, res) => {

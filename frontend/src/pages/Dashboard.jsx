@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { fetchPatients } from "../services/api";
+import { fetchPatients, searchPatients } from "../services/api";
 import PatientCard from "../components/PatientCard";
 
 function Dashboard({ onAddPatient, onViewDetails }) {
@@ -8,12 +8,27 @@ function Dashboard({ onAddPatient, onViewDetails }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalPatients, setTotalPatients] = useState(0);
+
+  const limit = 5;
 
   useEffect(() => {
     const loadPatients = async () => {
+      setLoading(true);
+      setError("");
+
       try {
-        const data = await fetchPatients();
-        setPatients(data.patients || data.data || []);
+        const keyword = searchTerm.trim();
+
+        const data = keyword
+          ? await searchPatients(keyword, page, limit)
+          : await fetchPatients(page, limit);
+
+        setPatients(data.data || []);
+        setTotalPages(data.totalPages || 1);
+        setTotalPatients(data.total || 0);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -21,35 +36,17 @@ function Dashboard({ onAddPatient, onViewDetails }) {
       }
     };
 
-    loadPatients();
-  }, []);
+    const timer = setTimeout(() => {
+      loadPatients();
+    }, 300);
 
-  // Filter patients based on search
-  const filteredPatients = patients.filter((patient) => {
-    const search = searchTerm.toLowerCase().trim();
+    return () => clearTimeout(timer);
+  }, [page, searchTerm]);
 
-    if (!search) return true;
-
-    const name = patient.name?.toLowerCase() || "";
-    const patientId = patient.patientId?.toLowerCase() || "";
-
-    const conditions =
-      patient.medicalHistory
-        ?.map((item) => item.condition?.toLowerCase() || "")
-        .join(" ") || "";
-
-    const diagnoses =
-      patient.visits
-        ?.map((visit) => visit.diagnosis?.toLowerCase() || "")
-        .join(" ") || "";
-
-    return (
-      name.includes(search) ||
-      patientId.includes(search) ||
-      conditions.includes(search) ||
-      diagnoses.includes(search)
-    );
-  });
+  const handleSearchChange = (value) => {
+    setSearchTerm(value);
+    setPage(1);
+  };
 
   return (
     <div className="dashboard">
@@ -58,7 +55,9 @@ function Dashboard({ onAddPatient, onViewDetails }) {
         <div className="dashboard-welcome">
           <span className="dashboard-eyebrow">OVERVIEW</span>
           <h1>Patient Dashboard</h1>
-          <p>Monitor patient records and manage healthcare information.</p>
+          <p>
+            Monitor patient records and manage healthcare information.
+          </p>
         </div>
 
         <button className="add-patient-btn" onClick={onAddPatient}>
@@ -73,7 +72,7 @@ function Dashboard({ onAddPatient, onViewDetails }) {
             <span className="stat-icon">♙</span>
             <span className="stat-label">PATIENT RECORDS</span>
           </div>
-          <h2>{patients.length}</h2>
+          <h2>{totalPatients}</h2>
           <p className="stat-description">Total registered patients</p>
         </div>
 
@@ -105,17 +104,21 @@ function Dashboard({ onAddPatient, onViewDetails }) {
         </div>
       </div>
 
-      {/* Recent Patients */}
+      {/* Patient Directory */}
       <div className="patient-section">
         <div className="patient-section-header">
           <div>
-            <span className="dashboard-eyebrow">PATIENT DIRECTORY</span>
+            <span className="dashboard-eyebrow">
+              PATIENT DIRECTORY
+            </span>
             <h2>Recent Patients</h2>
-            <p>Quick access to recently registered patient records.</p>
+            <p>
+              Quick access to recently registered patient records.
+            </p>
           </div>
 
           <span className="patient-count">
-            {filteredPatients.length} Records
+            {totalPatients} Records
           </span>
         </div>
 
@@ -125,44 +128,68 @@ function Dashboard({ onAddPatient, onViewDetails }) {
 
           <input
             type="text"
-            placeholder="Search by name, Patient ID or condition..."
+            placeholder="Search by name, Patient ID, condition or diagnosis..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
           />
 
           {searchTerm && (
             <button
               className="clear-search-btn"
-              onClick={() => setSearchTerm("")}
+              onClick={() => handleSearchChange("")}
             >
               ×
             </button>
           )}
         </div>
 
+        {/* Loading */}
         {loading && (
-          <p className="dashboard-message">Loading patients...</p>
+          <p className="dashboard-message">
+            Loading patients...
+          </p>
         )}
 
+        {/* Error */}
         {error && <p className="error-message">{error}</p>}
 
-        {/* No patients */}
-        {!loading && !error && patients.length === 0 && (
-          <div className="empty-patients">
-            <div className="empty-icon">♙</div>
-            <h3>No patient records yet</h3>
-            <p>Add your first patient to get started.</p>
+        {/* Empty Database */}
+        {!loading &&
+          !error &&
+          totalPatients === 0 &&
+          !searchTerm.trim() && (
+            <div className="empty-patients">
+              <div className="empty-icon">♙</div>
+              <h3>No patient records yet</h3>
+              <p>Add your first patient to get started.</p>
 
-            <button className="add-patient-btn" onClick={onAddPatient}>
-              + Add Patient
-            </button>
-          </div>
-        )}
+              <button
+                className="add-patient-btn"
+                onClick={onAddPatient}
+              >
+                + Add Patient
+              </button>
+            </div>
+          )}
 
-        {/* Matching patients */}
-        {!loading && !error && filteredPatients.length > 0 && (
+        {/* No Search Results */}
+        {!loading &&
+          !error &&
+          totalPatients === 0 &&
+          searchTerm.trim() && (
+            <div className="empty-patients">
+              <h3>No matching patients found</h3>
+              <p>
+                Try searching with another name, ID,
+                medical condition or diagnosis.
+              </p>
+            </div>
+          )}
+
+        {/* Patient Cards */}
+        {!loading && !error && patients.length > 0 && (
           <div className="patient-grid">
-            {filteredPatients.slice(0, 6).map((patient) => (
+            {patients.map((patient) => (
               <PatientCard
                 key={patient._id}
                 patient={patient}
@@ -172,22 +199,36 @@ function Dashboard({ onAddPatient, onViewDetails }) {
           </div>
         )}
 
-        {/* No search matches */}
-        {!loading &&
-          !error &&
-          patients.length > 0 &&
-          filteredPatients.length === 0 && (
-            <div className="empty-patients">
-              <h3>No matching patients found</h3>
-              <p>
-                Try searching with another name, ID or medical condition.
-              </p>
-            </div>
-          )}
+        {/* Pagination */}
+        {!loading && !error && totalPatients > 0 && (
+          <div className="pagination-container">
+            <button
+              className="pagination-btn"
+              onClick={() => setPage((prev) => prev - 1)}
+              disabled={page === 1}
+            >
+              ← Previous
+            </button>
+
+            <span className="pagination-info">
+              Page {page} of {totalPages}
+            </span>
+
+            <button
+              className="pagination-btn"
+              onClick={() => setPage((prev) => prev + 1)}
+              disabled={page >= totalPages}
+            >
+              Next →
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 export default Dashboard;
+
+
 
