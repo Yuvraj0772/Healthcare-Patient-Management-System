@@ -1,11 +1,34 @@
 
 const API_URL = "http://localhost:5000/api";
 
-export const fetchPatients = async (page = 1, limit = 5) => {
+// Fetch patients with pagination, sorting and filters
+export const fetchPatients = async (
+  page = 1,
+  limit = 5,
+  filters = {}
+) => {
   const token = localStorage.getItem("token");
 
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    sortBy: filters.sortBy || "newest",
+  });
+
+  if (filters.gender && filters.gender !== "all") {
+    params.append("gender", filters.gender);
+  }
+
+  if (filters.minAge !== "" && filters.minAge !== undefined) {
+    params.append("minAge", filters.minAge);
+  }
+
+  if (filters.maxAge !== "" && filters.maxAge !== undefined) {
+    params.append("maxAge", filters.maxAge);
+  }
+
   const response = await fetch(
-    `${API_URL}/patients?page=${page}&limit=${limit}`,
+    `${API_URL}/patients?${params.toString()}`,
     {
       method: "GET",
       headers: {
@@ -15,18 +38,45 @@ export const fetchPatients = async (page = 1, limit = 5) => {
     }
   );
 
+  const data = await response.json();
+
   if (!response.ok) {
-    throw new Error("Failed to fetch patients");
+    throw new Error(data.message || "Failed to fetch patients");
   }
 
-  return response.json();
+  return data;
 };
 
-export const searchPatients = async (keyword, page = 1, limit = 5) => {
+// Search patients with pagination, sorting and filters
+export const searchPatients = async (
+  keyword,
+  page = 1,
+  limit = 5,
+  filters = {}
+) => {
   const token = localStorage.getItem("token");
 
+  const params = new URLSearchParams({
+    keyword,
+    page: String(page),
+    limit: String(limit),
+    sortBy: filters.sortBy || "newest",
+  });
+
+  if (filters.gender && filters.gender !== "all") {
+    params.append("gender", filters.gender);
+  }
+
+  if (filters.minAge !== "" && filters.minAge !== undefined) {
+    params.append("minAge", filters.minAge);
+  }
+
+  if (filters.maxAge !== "" && filters.maxAge !== undefined) {
+    params.append("maxAge", filters.maxAge);
+  }
+
   const response = await fetch(
-    `${API_URL}/patients/search?keyword=${encodeURIComponent(keyword)}&page=${page}&limit=${limit}`,
+    `${API_URL}/patients/search?${params.toString()}`,
     {
       method: "GET",
       headers: {
@@ -45,6 +95,7 @@ export const searchPatients = async (keyword, page = 1, limit = 5) => {
   return data;
 };
 
+// Add patient
 export const addPatient = async (patientData) => {
   const token = localStorage.getItem("token");
 
@@ -66,6 +117,7 @@ export const addPatient = async (patientData) => {
   return data;
 };
 
+// Update patient
 export const updatePatient = async (id, patientData) => {
   const token = localStorage.getItem("token");
 
@@ -88,3 +140,4 @@ export const updatePatient = async (id, patientData) => {
 };
 
 export default API_URL;
+

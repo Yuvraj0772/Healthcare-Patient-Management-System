@@ -2021,3 +2021,134 @@
   }
 }
 
+/* ===== Patient Filters ===== */
+
+.patient-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #D5DDE5;
+  border: 1px solid #BBC8D5;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 20px 0;
+}
+
+.patient-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 150px;
+}
+
+.patient-filter-group label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #34495E;
+}
+
+.patient-filter-group select,
+.patient-filter-group input {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #AEBECD;
+  border-radius: 9px;
+  background: #E4E9EE;
+  color: #172B40;
+  font-size: 13px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.patient-filter-group select:focus,
+.patient-filter-group input:focus {
+  border-color: #11273F;
+  box-shadow: 0 0 0 3px rgba(17, 39, 63, 0.1);
+}
+
+.patient-filter-group input {
+  width: 110px;
+}
+
+.age-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.age-filter-group label {
+  color: #34495E;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.age-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.age-inputs input {
+  width: 90px;
+  height: 42px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid #AEBECD;
+  border-radius: 9px;
+  background: #E4E9EE;
+  color: #172B40;
+  font-size: 13px;
+  outline: none;
+}
+
+.age-inputs input:focus {
+  border-color: #11273F;
+  box-shadow: 0 0 0 3px rgba(17, 39, 63, 0.1);
+}
+
+.age-inputs span {
+  color: #5F7082;
+  font-size: 13px;
+}
+
+.reset-filters-btn {
+  height: 42px;
+  padding: 0 18px;
+  background: #11273F;
+  color: #F1F3F5;
+  border: 1px solid #11273F;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.reset-filters-btn:hover {
+  background: #254563;
+  transform: translateY(-1px);
+}
+
+/* Responsive Filters */
+
+@media (max-width: 700px) {
+  .patient-filter-bar {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .patient-filter-group {
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .age-filter-group {
+    width: 100%;
+  }
+
+  .reset-filters-btn {
+    width: 100%;
+  }
+}
+

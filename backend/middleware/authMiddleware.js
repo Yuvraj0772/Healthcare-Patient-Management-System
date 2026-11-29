@@ -1,8 +1,8 @@
+
 const jwt = require("jsonwebtoken");
 
 const protect = (req, res, next) => {
   try {
-    // Get token from Authorization header
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -12,13 +12,18 @@ const protect = (req, res, next) => {
       });
     }
 
-    // Extract token
     const token = authHeader.split(" ")[1];
 
-    // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Attach staff information to request
+    // Common authenticated user information
+    req.user = {
+      id: decoded.id,
+      role: decoded.role,
+      patientId: decoded.patientId || null,
+    };
+
+    // Preserve compatibility with existing staff-based controllers
     req.staff = {
       id: decoded.id,
       role: decoded.role,
@@ -36,7 +41,7 @@ const protect = (req, res, next) => {
 // Role-based authorization
 const authorizeRoles = (...roles) => {
   return (req, res, next) => {
-    if (!req.staff || !roles.includes(req.staff.role)) {
+    if (!req.user || !roles.includes(req.user.role)) {
       return res.status(403).json({
         success: false,
         message: "Forbidden: You do not have permission",

@@ -12,6 +12,13 @@ function Dashboard({ onAddPatient, onViewDetails }) {
   const [totalPages, setTotalPages] = useState(1);
   const [totalPatients, setTotalPatients] = useState(0);
 
+  const [filters, setFilters] = useState({
+    sortBy: "newest",
+    gender: "all",
+    minAge: "",
+    maxAge: "",
+  });
+
   const limit = 5;
 
   useEffect(() => {
@@ -23,8 +30,8 @@ function Dashboard({ onAddPatient, onViewDetails }) {
         const keyword = searchTerm.trim();
 
         const data = keyword
-          ? await searchPatients(keyword, page, limit)
-          : await fetchPatients(page, limit);
+          ? await searchPatients(keyword, page, limit, filters)
+          : await fetchPatients(page, limit, filters);
 
         setPatients(data.data || []);
         setTotalPages(data.totalPages || 1);
@@ -36,15 +43,21 @@ function Dashboard({ onAddPatient, onViewDetails }) {
       }
     };
 
-    const timer = setTimeout(() => {
-      loadPatients();
-    }, 300);
+    const timer = setTimeout(loadPatients, 300);
 
     return () => clearTimeout(timer);
-  }, [page, searchTerm]);
+  }, [page, searchTerm, filters]);
 
   const handleSearchChange = (value) => {
     setSearchTerm(value);
+    setPage(1);
+  };
+
+  const handleFilterChange = (field, value) => {
+    setFilters((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
     setPage(1);
   };
 
@@ -122,7 +135,7 @@ function Dashboard({ onAddPatient, onViewDetails }) {
           </span>
         </div>
 
-        {/* Search Bar */}
+        {/* Search */}
         <div className="patient-search-container">
           <span className="patient-search-icon">⌕</span>
 
@@ -141,6 +154,83 @@ function Dashboard({ onAddPatient, onViewDetails }) {
               ×
             </button>
           )}
+        </div>
+
+        {/* Sorting and Filters */}
+        <div className="patient-filter-bar">
+          <div className="filter-group">
+            <label htmlFor="sortPatients">Sort by</label>
+            <select
+              id="sortPatients"
+              value={filters.sortBy}
+              onChange={(e) =>
+                handleFilterChange("sortBy", e.target.value)
+              }
+            >
+              <option value="newest">Newest to Oldest</option>
+              <option value="oldest">Oldest to Newest</option>
+            </select>
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="filterGender">Gender</label>
+            <select
+              id="filterGender"
+              value={filters.gender}
+              onChange={(e) =>
+                handleFilterChange("gender", e.target.value)
+              }
+            >
+              <option value="all">All Genders</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div className="filter-group age-filter">
+            <label htmlFor="minAge">Min Age</label>
+            <input
+              id="minAge"
+              type="number"
+              min="0"
+              placeholder="Min"
+              value={filters.minAge}
+              onChange={(e) =>
+                handleFilterChange("minAge", e.target.value)
+              }
+            />
+          </div>
+
+          <div className="filter-group age-filter">
+            <label htmlFor="maxAge">Max Age</label>
+            <input
+              id="maxAge"
+              type="number"
+              min="0"
+              placeholder="Max"
+              value={filters.maxAge}
+              onChange={(e) =>
+                handleFilterChange("maxAge", e.target.value)
+              }
+            />
+          </div>
+
+          <button
+            className="reset-filters-btn"
+            onClick={() => {
+              setFilters({
+                sortBy: "newest",
+                gender: "all",
+                minAge: "",
+                maxAge: "",
+              });
+              setSearchTerm("");
+              setPage(1);
+            }}
+          >
+            Reset Filters
+          </button>
         </div>
 
         {/* Loading */}
@@ -172,7 +262,7 @@ function Dashboard({ onAddPatient, onViewDetails }) {
             </div>
           )}
 
-        {/* No Search Results */}
+        {/* No Matching Patients */}
         {!loading &&
           !error &&
           totalPatients === 0 &&
@@ -229,6 +319,7 @@ function Dashboard({ onAddPatient, onViewDetails }) {
 }
 
 export default Dashboard;
+
 
 
 

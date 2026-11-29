@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const staffSchema = new mongoose.Schema(
@@ -23,7 +24,7 @@ const staffSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["admin", "staff"],
+      enum: ["admin", "doctor", "staff"],
       default: "staff",
     },
   },
