@@ -11,17 +11,31 @@ import "./App.css";
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("token"));
+
+  const [user, setUser] = useState(() => {
+    const savedUser = localStorage.getItem("user");
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
+
   const [page, setPage] = useState("dashboard");
   const [selectedPatient, setSelectedPatient] = useState(null);
 
-  const handleLogin = (newToken) => {
+  const handleLogin = (newToken, newUser) => {
     setToken(newToken);
+    setUser(newUser);
+
+    localStorage.setItem("token", newToken);
+    localStorage.setItem("user", JSON.stringify(newUser));
+
     setPage("dashboard");
   };
 
   const handleLogout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
     setToken(null);
+    setUser(null);
     setPage("dashboard");
     setSelectedPatient(null);
   };
@@ -35,50 +49,60 @@ function App() {
     setPage("details");
   };
 
-  const handleEditPatient = () => {
+ const handleEditPatient = () => {
+  if (["doctor", "admin"].includes(user?.role)) {
     setPage("editPatient");
-  };
+  } else {
+    setPage("details");
+  }
+};
 
   const handlePatientUpdated = () => {
     setSelectedPatient(null);
     setPage("dashboard");
   };
 
-  return !token ? (
-    <Login onLogin={handleLogin} />
-  ) : (
+  if (!token) {
+    return <Login onLogin={handleLogin} />;
+  }
+
+  return (
     <div className="app-layout">
-      <Navbar />
+      <Navbar user={user} />
 
       <div className="main-layout">
-        <Sidebar />
+        <Sidebar user={user} />
 
         <main className="main-content">
           {page === "dashboard" && (
             <Dashboard
-              onAddPatient={() => setPage("addPatient")}
-              onViewDetails={handleViewDetails}
-            />
+  user={user}
+  onAddPatient={() => setPage("addPatient")}
+  onViewDetails={handleViewDetails}
+/>
           )}
 
           {page === "addPatient" && (
             <AddPatient
-              onPatientAdded={handlePatientAdded}
-              onCancel={() => setPage("dashboard")}
-            />
+  user={user}
+  onPatientAdded={handlePatientAdded}
+  onCancel={() => setPage("dashboard")}
+/>
           )}
 
           {page === "details" && (
             <PatientDetails
-              patient={selectedPatient}
-              onBack={() => setPage("dashboard")}
-              onEdit={handleEditPatient}
-            />
+  patient={selectedPatient}
+  user={user}
+  onBack={() => setPage("dashboard")}
+  onEdit={handleEditPatient}
+/>
           )}
 
           {page === "editPatient" && (
             <EditPatient
               patient={selectedPatient}
+              user={user}
               onCancel={() => setPage("details")}
               onPatientUpdated={handlePatientUpdated}
             />
@@ -94,4 +118,5 @@ function App() {
 }
 
 export default App;
+
 

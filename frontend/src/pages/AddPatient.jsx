@@ -1,8 +1,10 @@
-
 import { useState } from "react";
 import { addPatient } from "../services/api";
 
-function AddPatient({ onPatientAdded, onCancel }) {
+function AddPatient({ user, onPatientAdded, onCancel }) {
+  const role = user?.role || "staff";
+  const canAddClinicalInfo = ["doctor", "admin"].includes(role);
+
   const [formData, setFormData] = useState({
     patientId: "",
     name: "",
@@ -38,15 +40,22 @@ function AddPatient({ onPatientAdded, onCancel }) {
     setLoading(true);
 
     const patientData = {
-      ...formData,
+      patientId: formData.patientId,
+      name: formData.name,
       age: Number(formData.age),
-      allergies: formData.allergies
-        ? formData.allergies.split(",").map((item) => item.trim())
-        : [],
-      medicalHistory: formData.medicalHistory
-        ? [{ condition: formData.medicalHistory.trim() }]
-        : [],
+      gender: formData.gender,
+      contact: formData.contact,
     };
+
+    if (canAddClinicalInfo) {
+      patientData.allergies = formData.allergies
+        ? formData.allergies.split(",").map((item) => item.trim())
+        : [];
+
+      patientData.medicalHistory = formData.medicalHistory
+        ? [{ condition: formData.medicalHistory.trim() }]
+        : [];
+    }
 
     try {
       const result = await addPatient(patientData);
@@ -60,7 +69,6 @@ function AddPatient({ onPatientAdded, onCancel }) {
 
   return (
     <div className="add-patient-page">
-
       <button className="form-back-btn" type="button" onClick={onCancel}>
         <span>←</span> Back to Dashboard
       </button>
@@ -74,7 +82,6 @@ function AddPatient({ onPatientAdded, onCancel }) {
       </div>
 
       <form className="add-patient-form" onSubmit={handleSubmit}>
-
         {/* Basic Information */}
         <div className="form-section">
           <div className="form-section-heading">
@@ -87,7 +94,9 @@ function AddPatient({ onPatientAdded, onCancel }) {
 
           <div className="form-fields-grid">
             <div className="form-group">
-              <label>Patient ID <span>*</span></label>
+              <label>
+                Patient ID <span>*</span>
+              </label>
               <input
                 name="patientId"
                 value={formData.patientId}
@@ -98,7 +107,9 @@ function AddPatient({ onPatientAdded, onCancel }) {
             </div>
 
             <div className="form-group">
-              <label>Full Name <span>*</span></label>
+              <label>
+                Full Name <span>*</span>
+              </label>
               <input
                 name="name"
                 value={formData.name}
@@ -109,7 +120,9 @@ function AddPatient({ onPatientAdded, onCancel }) {
             </div>
 
             <div className="form-group">
-              <label>Age <span>*</span></label>
+              <label>
+                Age <span>*</span>
+              </label>
               <input
                 type="number"
                 name="age"
@@ -122,7 +135,9 @@ function AddPatient({ onPatientAdded, onCancel }) {
             </div>
 
             <div className="form-group">
-              <label>Gender <span>*</span></label>
+              <label>
+                Gender <span>*</span>
+              </label>
               <select
                 name="gender"
                 value={formData.gender}
@@ -149,42 +164,42 @@ function AddPatient({ onPatientAdded, onCancel }) {
           </div>
         </div>
 
-        {/* Medical Information */}
-        <div className="form-section">
-          <div className="form-section-heading">
-            <div className="form-section-icon">✚</div>
-            <div>
-              <h2>Medical Information</h2>
-              <p>Allergies and medical history</p>
+        {/* Clinical Information - Doctor/Admin Only */}
+        {canAddClinicalInfo && (
+          <div className="form-section">
+            <div className="form-section-heading">
+              <div className="form-section-icon">✚</div>
+              <div>
+                <h2>Medical Information</h2>
+                <p>Allergies and medical history</p>
+              </div>
+            </div>
+
+            <div className="form-fields-grid">
+              <div className="form-group full-width">
+                <label>Known Allergies</label>
+                <input
+                  name="allergies"
+                  value={formData.allergies}
+                  onChange={handleChange}
+                  placeholder="e.g. Dust, Penicillin (comma separated)"
+                />
+                <small>Separate multiple allergies using commas.</small>
+              </div>
+
+              <div className="form-group full-width">
+                <label>Medical History / Condition</label>
+                <textarea
+                  name="medicalHistory"
+                  value={formData.medicalHistory}
+                  onChange={handleChange}
+                  placeholder="Describe existing conditions, medical history or diagnosis..."
+                  rows="5"
+                />
+              </div>
             </div>
           </div>
-
-          <div className="form-fields-grid">
-
-            <div className="form-group full-width">
-              <label>Known Allergies</label>
-              <input
-                name="allergies"
-                value={formData.allergies}
-                onChange={handleChange}
-                placeholder="e.g. Dust, Penicillin (comma separated)"
-              />
-              <small>Separate multiple allergies using commas.</small>
-            </div>
-
-            <div className="form-group full-width">
-              <label>Medical History / Condition</label>
-              <textarea
-                name="medicalHistory"
-                value={formData.medicalHistory}
-                onChange={handleChange}
-                placeholder="Describe existing conditions, medical history or diagnosis..."
-                rows="5"
-              />
-            </div>
-
-          </div>
-        </div>
+        )}
 
         {error && <p className="form-error">{error}</p>}
 
@@ -203,7 +218,6 @@ function AddPatient({ onPatientAdded, onCancel }) {
             {loading ? "Saving Patient..." : "＋ Save Patient"}
           </button>
         </div>
-
       </form>
     </div>
   );

@@ -1,5 +1,9 @@
+function Navbar({ user }) {
+  const displayName = user?.name || "User";
+  const role = user?.role || "Member";
 
-function Navbar() {
+  const avatarLetter = displayName.charAt(0).toUpperCase();
+
   return (
     <nav className="navbar">
       <div className="navbar-logo">
@@ -11,11 +15,11 @@ function Navbar() {
       </div>
 
       <div className="navbar-profile">
-        <div className="profile-avatar">D</div>
+        <div className="profile-avatar">{avatarLetter}</div>
 
         <div className="profile-info">
-          <p>Doctor</p>
-          <small>Medical Staff</small>
+          <p>{displayName}</p>
+          <small>{role.charAt(0).toUpperCase() + role.slice(1)}</small>
         </div>
       </div>
     </nav>

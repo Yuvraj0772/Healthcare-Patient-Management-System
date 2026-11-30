@@ -2,7 +2,23 @@
 import { useState } from "react";
 import { updatePatient } from "../services/api";
 
-function EditPatient({ patient, onCancel, onPatientUpdated }) {
+function EditPatient({ patient, user, onCancel, onPatientUpdated }) {
+  const canEdit = ["doctor", "admin"].includes(user?.role);
+
+  if (!canEdit) {
+    return (
+      <div className="add-patient-page">
+        <div className="add-patient-container">
+          <h1>Access Denied</h1>
+          <p>You are not authorized to edit patient records.</p>
+
+          <button type="button" onClick={onCancel}>
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
   const [formData, setFormData] = useState({
     patientId: patient.patientId || "",
     name: patient.name || "",

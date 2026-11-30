@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import API_URL from "../services/api";
 
@@ -27,14 +28,13 @@ function Login({ onLogin }) {
         throw new Error(data.message || "Login failed");
       }
 
-      if (!data.token) {
-        throw new Error("Token not received from server");
+      if (!data.token || !data.user) {
+        throw new Error("Token or user information not received");
       }
 
-      localStorage.setItem("token", data.token);
-      onLogin(data.token, data.staff);
+      onLogin(data.token, data.user);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Login failed");
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,18 @@
-function Sidebar() {
+
+function Sidebar({ user }) {
+  const role = user?.role;
+
+  const menuItems = [
+    { label: "Dashboard", icon: "▦", roles: ["admin", "doctor", "staff"] },
+    { label: "Patients", icon: "♙", roles: ["admin", "doctor", "staff"] },
+    { label: "Analytics", icon: "▥", roles: ["admin", "doctor"] },
+    { label: "Staff Management", icon: "♟", roles: ["admin", "doctor"] },
+  ];
+
+  const visibleItems = menuItems.filter((item) =>
+    item.roles.includes(role)
+  );
+
   return (
     <aside className="sidebar">
       <div className="sidebar-heading">
@@ -6,20 +20,15 @@ function Sidebar() {
       </div>
 
       <div className="sidebar-menu">
-        <div className="sidebar-item active">
-          <span className="sidebar-icon">▦</span>
-          <span>Dashboard</span>
-        </div>
-
-        <div className="sidebar-item">
-          <span className="sidebar-icon">♙</span>
-          <span>Patients</span>
-        </div>
-
-        <div className="sidebar-item">
-          <span className="sidebar-icon">▥</span>
-          <span>Analytics</span>
-        </div>
+        {visibleItems.map((item, index) => (
+          <div
+            className={`sidebar-item ${index === 0 ? "active" : ""}`}
+            key={item.label}
+          >
+            <span className="sidebar-icon">{item.icon}</span>
+            <span>{item.label}</span>
+          </div>
+        ))}
       </div>
 
       <div className="sidebar-footer">

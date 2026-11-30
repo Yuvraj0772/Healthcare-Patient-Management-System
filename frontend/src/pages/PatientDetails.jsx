@@ -1,5 +1,6 @@
 
-function PatientDetails({ patient, onBack, onEdit }) {
+function PatientDetails({ patient, user, onBack, onEdit }) {
+  const canEdit = ["doctor", "admin"].includes(user?.role);
   if (!patient) return null;
 
   return (
@@ -22,10 +23,12 @@ function PatientDetails({ patient, onBack, onEdit }) {
           <p>Patient ID: {patient.patientId}</p>
         </div>
 
-        <div className="patient-profile-actions">
-  <button className="edit-patient-btn" onClick={onEdit}>
-    ✎ Edit Patient
-  </button>
+       <div className="patient-profile-actions">
+  {canEdit && (
+    <button className="edit-patient-btn" onClick={onEdit}>
+      ✎ Edit Patient
+    </button>
+  )}
 
   <div className="patient-profile-badge">
     <span className="profile-status-dot"></span>

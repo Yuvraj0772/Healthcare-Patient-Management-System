@@ -3,7 +3,16 @@ import { useEffect, useState } from "react";
 import { fetchPatients, searchPatients } from "../services/api";
 import PatientCard from "../components/PatientCard";
 
-function Dashboard({ onAddPatient, onViewDetails }) {
+function Dashboard({ user, onAddPatient, onViewDetails }) {
+
+    const role = user?.role || "staff";
+
+  const welcomeMessage =
+    role === "admin"
+      ? "Manage patients, staff and healthcare operations."
+      : role === "doctor"
+      ? "Review patient records and manage clinical care."
+      : "Manage patient records and patient information.";
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -67,10 +76,16 @@ function Dashboard({ onAddPatient, onViewDetails }) {
       <div className="dashboard-header">
         <div className="dashboard-welcome">
           <span className="dashboard-eyebrow">OVERVIEW</span>
-          <h1>Patient Dashboard</h1>
-          <p>
-            Monitor patient records and manage healthcare information.
-          </p>
+          <h1>
+  {role === "admin"
+    ? "Admin Dashboard"
+    : role === "doctor"
+    ? "Doctor Dashboard"
+    : "Staff Dashboard"}
+</h1>
+
+<p>{welcomeMessage}</p>
+         
         </div>
 
         <button className="add-patient-btn" onClick={onAddPatient}>
