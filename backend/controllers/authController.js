@@ -5,15 +5,25 @@ const PatientAccount = require("../models/PatientAccount");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+// Patient Registration
+
 // Public Patient Registration
 const registerPatient = async (req, res) => {
   try {
-    const { name, email, password, patientId } = req.body;
+    const { email, password } = req.body;
 
-    if (!name || !email || !password || !patientId) {
+    // Validate required fields
+    if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Name, email, password and patient ID are required",
+        message: "Email and password are required",
+      });
+    }
+
+    if (typeof email !== "string" || typeof password !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid email or password",
       });
     }
 
@@ -26,51 +36,56 @@ const registerPatient = async (req, res) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
+    // Find an existing patient record using email
+    const matchingPatients = await Patient.find({
+      "contact.email": normalizedEmail,
+    }).limit(2);
+
+    if (matchingPatients.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "No patient record found with this email. Please contact the hospital.",
+      });
+    }
+
+    // Prevent linking an account to an ambiguous patient record
+    if (matchingPatients.length > 1) {
+      return res.status(409).json({
+        success: false,
+        message: "Multiple patient records use this email. Please contact the hospital.",
+      });
+    }
+
+    const patient = matchingPatients[0];
+
+    // Check whether this email or patient already has an account
     const existingAccount = await PatientAccount.findOne({
-      email: normalizedEmail,
+      $or: [
+        { email: normalizedEmail },
+        { patient: patient._id },
+      ],
     });
 
     if (existingAccount) {
       return res.status(409).json({
         success: false,
-        message: "An account with this email already exists",
+        message: "This patient already has a registered account",
       });
     }
 
-    const patient = await Patient.findOne({
-      patientId: patientId.trim(),
-      "contact.email": normalizedEmail,
-    });
-
-    if (!patient) {
-      return res.status(404).json({
-        success: false,
-        message: "Patient ID and email do not match an existing patient record",
-      });
-    }
-
-    const existingLinkedAccount = await PatientAccount.findOne({
-      patient: patient._id,
-    });
-
-    if (existingLinkedAccount) {
-      return res.status(409).json({
-        success: false,
-        message: "This patient record already has an account",
-      });
-    }
-
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Create account linked to the existing patient record
     const account = await PatientAccount.create({
-      name: name.trim(),
+      name: patient.name,
       email: normalizedEmail,
       password: hashedPassword,
       patient: patient._id,
       role: "patient",
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Patient account registered successfully",
       account: {
@@ -84,12 +99,13 @@ const registerPatient = async (req, res) => {
   } catch (error) {
     console.error("Patient Registration Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Patient registration failed",
     });
   }
 };
+
 
 // Staff / Doctor / Admin Login
 const loginStaff = async (req, res) => {

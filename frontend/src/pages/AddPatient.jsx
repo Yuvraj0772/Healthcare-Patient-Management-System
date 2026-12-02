@@ -10,7 +10,7 @@ function AddPatient({ user, onPatientAdded, onCancel }) {
     name: "",
     age: "",
     gender: "",
-    contact: { phone: "" },
+    contact: { phone: "", email: "" },
     allergies: "",
     medicalHistory: "",
   });
@@ -21,12 +21,15 @@ function AddPatient({ user, onPatientAdded, onCancel }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    if (name === "phone") {
-      setFormData((prev) => ({
-        ...prev,
-        contact: { ...prev.contact, phone: value },
-      }));
-    } else {
+   if (name === "phone" || name === "email") {
+  setFormData((prev) => ({
+    ...prev,
+    contact: {
+      ...prev.contact,
+      [name]: value,
+    },
+  }));
+} else {
       setFormData((prev) => ({
         ...prev,
         [name]: value,
@@ -161,6 +164,21 @@ function AddPatient({ user, onPatientAdded, onCancel }) {
                 placeholder="Enter phone number"
               />
             </div>
+
+            <div className="form-group">
+  <label>
+    Email Address <span>*</span>
+  </label>
+
+  <input
+    type="email"
+    name="email"
+    value={formData.email}
+    onChange={handleChange}
+    placeholder="Enter patient's email"
+    required
+  />
+</div>
           </div>
         </div>
 

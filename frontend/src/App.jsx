@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import AddPatient from "./pages/AddPatient";
 import PatientDetails from "./pages/PatientDetails";
 import EditPatient from "./pages/EditPatient";
+import PatientRegister from "./pages/PatientRegister";
 import "./App.css";
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
   });
 
   const [page, setPage] = useState("dashboard");
+  const [authPage, setAuthPage] = useState("login");
   const [selectedPatient, setSelectedPatient] = useState(null);
 
   const handleLogin = (newToken, newUser) => {
@@ -62,9 +64,18 @@ function App() {
     setPage("dashboard");
   };
 
-  if (!token) {
-    return <Login onLogin={handleLogin} />;
-  }
+ if (!token) {
+  return authPage === "register" ? (
+    <PatientRegister
+      onBackToLogin={() => setAuthPage("login")}
+    />
+  ) : (
+    <Login
+      onLogin={handleLogin}
+      onRegister={() => setAuthPage("register")}
+    />
+  );
+}
 
   return (
     <div className="app-layout">
